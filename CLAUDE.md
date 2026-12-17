@@ -1,0 +1,71 @@
+# GIF vers WebP
+
+App Electron de Budgetbox (Mac `.dmg` universel, Windows `.exe` x64) : convertit des GIF animés en WebP animés, par lots, hors ligne. Dépôt privé : `LaMouf92/budgetbox-gif-webp`. Mode d'emploi utilisateur : `README.md`.
+
+## Commandes
+
+```bash
+npm ci
+npm run engine     # obligatoire avant test, start et dist : télécharge gif2webp dans engine/
+npm start
+npm test           # logique + vrai moteur, quelques secondes
+npm run test:e2e   # interface (Playwright + Electron), ouvre des fenêtres
+npm run dist:mac   # dist/*.dmg ; dist:win se lance sous Windows
+```
+
+- Un seul fichier : `node --test test/logic.test.js`. Un seul test : ajouter `--test-name-pattern="annule"`.
+- Tester l'app construite : `APP_PATH="$PWD/dist/mac-universal/GIF vers WebP.app/Contents/MacOS/GIF vers WebP" npm run test:e2e`
+- Captures des écrans pendant les tests : `SHOTS=<dossier existant> npm run test:e2e`. Les regarder après tout changement visuel.
+- Si Electron manque après `npm ci` : `node node_modules/electron/install.js`.
+- Le projet est dans OneDrive : `node_modules/` y serait synchronisé. Installer et tester plutôt dans un clone hors OneDrive.
+
+## Architecture
+
+- `src/main/index.js` : fenêtre, sélecteurs, canaux IPC, arrêt propre. Seul fichier du processus principal qui importe Electron.
+- `src/main/converter.js` : arguments de `gif2webp`, conversion d'un fichier, lot (2 en parallèle), messages d'erreur.
+- `src/main/gif.js` : parcours des dossiers, lecture et comptage des images.
+- `src/main/naming.js` : nom de sortie, doublons. `src/main/settings.js` : réglages (`settings.json` dans `userData`).
+- `src/preload.cjs` : pont `window.api`. Doit rester en CommonJS (`sandbox: true`).
+- `src/renderer/` : interface sans framework ni bundler. `app.js` garde un objet `state` ; toute modification passe par `update()`, qui redessine.
+- `body[data-state]` vaut `empty`, `ready`, `running` ou `done` ; `style.css` affiche les blocs selon cette valeur.
+- `test/helpers.js` : fabrique les GIF de test (`makeGif`) et lit la structure des WebP (`readWebp`).
+
+Ajouter un échange interface/système : `handle()` dans `index.js`, puis `preload.cjs`, puis `app.js`.
+
+## Règles à ne pas casser
+
+- Compression 0 = sans perte ; sinon qualité = 100 − compression. Préréglages : 0, 20 (défaut), 50, 80.
+- `promo.gif` → `promo.webp`. Les GIF d'origine ne sont jamais modifiés.
+- Un WebP existant n'est remplacé que s'il figure dans la liste acceptée par l'utilisateur (`replace`).
+- Deux GIF de même nom dans un lot (casse et accents normalisés) : le second est signalé, puis ignoré.
+- Une erreur n'arrête pas le lot. Annuler ou quitter ne laisse aucun `.part` dans la destination.
+- Sécurité : `contextIsolation`, `sandbox`, CSP stricte, aucun accès réseau. L'interface ne fournit jamais le dossier de destination : il vient du sélecteur ou des réglages. `execFile` avec tableau d'arguments, jamais de shell.
+
+## Conventions
+
+- JavaScript ESM, sans TypeScript ni point-virgule, guillemets simples, 2 espaces. Aucune dépendance à l'exécution (`devDependencies` seulement, versions exactes).
+- Identifiants en anglais ; textes affichés, commentaires et noms de tests en français. L'interface tutoie et utilise l'apostrophe `’`.
+- Noms de fichiers et autres données : `textContent`, jamais `innerHTML`.
+- Commits : `type: description` (feat, fix, test, docs…).
+
+## Charte Budgetbox
+
+- Couleurs dans `:root` de `style.css` : bleu `#002f42`, vert canard `#00938c`, vert `#00b279`, crème `#faf8f4`.
+- **Tout texte sur le bloc bleu est blanc**, boutons compris (demande explicite). Bouton principal en `#00938c` : le blanc se lit mal sur `#00b279`.
+- Montserrat 400 et 700, embarquée. Logo officiel : ne pas le redessiner.
+
+## Publier
+
+1. Changer la version : `npm version X.Y.Z --no-git-tag-version`, puis commit.
+2. Pousser `main` et un tag `vX.Y.Z` identique à la version, sinon le build échoue.
+3. `.github/workflows/release.yml` teste, construit et publie les deux installateurs dans Releases.
+
+Rien n'est publié si un test échoue sur Mac ou Windows. Les builds consomment le quota GitHub Actions : ne taguer que pour une vraie version, avec l'accord de l'utilisateur.
+
+## Pièges connus
+
+- Windows verrouille les fichiers ouverts : dans les tests, fermer l'app avant d'effacer son dossier. `t.after` s'exécute dans l'ordre d'enregistrement.
+- `gif2webp` ne donne pas de progression par fichier : la barre est une simple animation.
+- Boucles : un GIF « 3 répétitions » donne 4 dans le WebP, c'est normal.
+- Changer la version de libwebp impose de mettre à jour les empreintes SHA-256 dans `scripts/fetch-engine.js`, et `THIRD_PARTY.md`.
+- L'app n'est pas signée (signature ad hoc sur Mac) : l'avertissement au premier lancement est attendu.
