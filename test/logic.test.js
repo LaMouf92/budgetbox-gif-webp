@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { engineArgs } from '../src/main/converter.js'
 import { countFrames, scan } from '../src/main/gif.js'
 import { findDuplicates, outputName } from '../src/main/naming.js'
@@ -39,6 +40,13 @@ test('explore un dossier et ses sous-dossiers, sans doublon', async (t) => {
   const { items, unreadable } = await scan([dir, first, path.join(dir, 'absent.gif')])
   assert.deepEqual(items.map((item) => item.path).sort(), [first, second].sort())
   assert.deepEqual(unreadable, ['absent.gif'])
+})
+
+test('donne une adresse d’image valable malgré les caractères spéciaux', async (t) => {
+  const file = await writeGif(await tempDir(t), 'été 50% #1.gif')
+  const { items: [item] } = await scan([file])
+  assert.match(item.url, /50%25%20%231\.gif$/)
+  assert.equal(fileURLToPath(item.url), file)
 })
 
 test('mémorise les réglages et ignore les valeurs invalides', async (t) => {

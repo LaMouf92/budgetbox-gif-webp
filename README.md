@@ -26,7 +26,7 @@ Sur un poste géré par l'entreprise, l'informatique peut devoir autoriser l'app
 
 ## Utiliser
 
-1. Dépose des GIF ou un dossier.
+1. Dépose des GIF ou un dossier. Survole une vignette pour voir le GIF en grand.
 2. Choisis la compression : Sans perte (0 %), Léger (20 %), Équilibré (50 %), Fort (80 %), ou le curseur.
 3. Choisis le dossier de destination, puis « Convertir ».
 

@@ -14,20 +14,20 @@ export async function tempDir(t) {
 }
 
 /** GIF de test : un carré se déplace sur un dégradé de bruit, ou un carré troué sur fond transparent. */
-export function makeGif({ size = 64, frames = 4, delay = 12, loop = 0, transparent = false } = {}) {
-  const buffer = Buffer.alloc(size * size * frames * 2 + 5000)
+export function makeGif({ size = 64, width = size, height = size, frames = 4, delay = 12, loop = 0, transparent = false } = {}) {
+  const buffer = Buffer.alloc(width * height * frames * 2 + 5000)
   const palette = Array.from({ length: 256 }, (_, i) => (i << 16) | ((255 - i) << 8) | ((i * 7) % 256))
-  const gif = new GifWriter(buffer, size, size, { palette, loop })
+  const gif = new GifWriter(buffer, width, height, { palette, loop })
   for (let frame = 0; frame < frames; frame += 1) {
-    const pixels = Array.from({ length: size * size }, (_, i) => {
-      const x = i % size
-      const y = Math.floor(i / size)
+    const pixels = Array.from({ length: width * height }, (_, i) => {
+      const x = i % width
+      const y = Math.floor(i / width)
       const inSquare = x >= frame * 6 && x < frame * 6 + 16 && y >= 10 && y < 26
       const isHole = transparent && (x - frame * 6 - 8) ** 2 + (y - 18) ** 2 < 16
       if (inSquare && !isHole) return 200
       return transparent ? 0 : 1 + ((x * 3 + y * 5 + ((x * y * 31) % 17)) % 190)
     })
-    gif.addFrame(0, 0, size, size, pixels, { delay, disposal: transparent ? 2 : 0, ...(transparent ? { transparent: 0 } : {}) })
+    gif.addFrame(0, 0, width, height, pixels, { delay, disposal: transparent ? 2 : 0, ...(transparent ? { transparent: 0 } : {}) })
   }
   return buffer.subarray(0, gif.end())
 }

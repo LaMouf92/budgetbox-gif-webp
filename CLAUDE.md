@@ -27,6 +27,7 @@ npm run dist:mac   # dist/*.dmg ; dist:win se lance sous Windows
 - `src/main/naming.js` : nom de sortie, doublons. `src/main/settings.js` : réglages (`settings.json` dans `userData`).
 - `src/preload.cjs` : pont `window.api`. Doit rester en CommonJS (`sandbox: true`).
 - `src/renderer/` : interface sans framework ni bundler. `app.js` garde un objet `state` ; toute modification passe par `update()`, qui redessine.
+- Vignettes : `imageOf()` garde les `<img>` d'un rendu à l'autre (sinon les animations repartent) ; un seul `#preview`, hors de la liste, pour l'agrandissement au survol (480 × 340, format courant des coupons).
 - `body[data-state]` vaut `empty`, `ready`, `running` ou `done` ; `style.css` affiche les blocs selon cette valeur.
 - `test/helpers.js` : fabrique les GIF de test (`makeGif`) et lit la structure des WebP (`readWebp`).
 

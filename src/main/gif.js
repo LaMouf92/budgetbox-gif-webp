@@ -1,5 +1,6 @@
 import { readFile, readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { isGif } from './naming.js'
 
 const HEADER_SIZE = 13
@@ -34,7 +35,7 @@ export function countFrames(data) {
 }
 
 async function describe(file) {
-  const base = { path: file, name: path.basename(file) }
+  const base = { path: file, name: path.basename(file), url: pathToFileURL(file).href }
   try {
     const data = await readFile(file)
     const frames = countFrames(data)

@@ -1,5 +1,6 @@
 const PRESETS = [['Sans perte', 0], ['Léger', 20], ['Équilibré', 50], ['Fort', 80]]
 const TILE_COLORS = 4
+const PREVIEW_MARGIN = 12
 const $ = (id) => document.getElementById(id)
 const { api } = window
 
@@ -64,6 +65,72 @@ function removeButton(item) {
   return button
 }
 
+// Images gardées d'un affichage à l'autre, sinon chaque mise à jour relancerait les animations.
+const images = new Map()
+const brokenImages = new Set()
+
+function imageOf(item) {
+  if (images.has(item.path)) return images.get(item.path)
+  const image = element('img')
+  image.alt = ''
+  image.loading = 'lazy'
+  image.draggable = false
+  image.addEventListener('error', () => {
+    if (images.get(item.path) !== image) return
+    brokenImages.add(item.path)
+    render()
+  })
+  // Le suffixe évite de revoir l'ancienne image d'un GIF modifié puis rechargé.
+  image.src = `${item.url}?v=${Date.now()}`
+  images.set(item.path, image)
+  return image
+}
+
+function thumbnail(item, index) {
+  const done = item.status === 'done'
+  const hasImage = !item.error && !brokenImages.has(item.path)
+  const tile = element('span', hasImage ? 'tile thumb' : `tile tile-${index % TILE_COLORS}`, hasImage ? '' : done ? '✓' : 'GIF')
+  tile.setAttribute('aria-hidden', 'true')
+  if (hasImage) {
+    tile.dataset.path = item.path
+    tile.append(imageOf(item))
+    if (done) tile.append(element('span', 'check', '✓'))
+  }
+  return tile
+}
+
+let previewed = null
+
+function hidePreview() {
+  previewed = null
+  $('preview').hidden = true
+  $('preview').removeAttribute('src')
+}
+
+/** Affiche le GIF en grand à côté de sa vignette, sans sortir de la fenêtre. */
+function showPreview(tile) {
+  const { path } = tile.dataset
+  if (path === previewed) return
+  const preview = $('preview')
+  previewed = path
+  preview.src = images.get(path).src
+  preview.hidden = false
+  const around = tile.getBoundingClientRect()
+  const left = Math.min(around.right + PREVIEW_MARGIN, window.innerWidth - preview.offsetWidth - PREVIEW_MARGIN)
+  const centered = around.top + (around.height - preview.offsetHeight) / 2
+  const top = Math.max(PREVIEW_MARGIN, Math.min(centered, window.innerHeight - preview.offsetHeight - PREVIEW_MARGIN))
+  preview.style.left = `${left}px`
+  preview.style.top = `${top}px`
+}
+
+/** Oublie les images des GIF retirés de la liste. */
+function forgetRemoved(items) {
+  const paths = new Set(items.map((item) => item.path))
+  for (const path of images.keys()) if (!paths.has(path)) images.delete(path)
+  for (const path of brokenImages) if (!paths.has(path)) brokenImages.delete(path)
+  if (previewed && (!paths.has(previewed) || brokenImages.has(previewed))) hidePreview()
+}
+
 function row(item, index, sameName) {
   const line = element('li', 'row')
   const done = item.status === 'done'
@@ -73,9 +140,7 @@ function row(item, index, sameName) {
   const [className, content] = detail(item, sameName)
   text.append(name, element('div', className, content))
   if (item.status === 'running') text.append(element('div', 'bar'))
-  const tile = element('span', `tile tile-${index % TILE_COLORS}`, done ? '✓' : 'GIF')
-  tile.setAttribute('aria-hidden', 'true')
-  line.append(tile, text, state.phase === 'ready' ? removeButton(item) : outcome(item))
+  line.append(thumbnail(item, index), text, state.phase === 'ready' ? removeButton(item) : outcome(item))
   return line
 }
 
@@ -106,6 +171,7 @@ function render() {
   const count = convertible().length
   const sameName = duplicates()
   document.body.dataset.state = phase
+  forgetRemoved(items)
   $('rows').replaceChildren(...items.map((item, index) => row(item, index, sameName)))
   $('count').textContent = `${plural(items.length, 'GIF', 'GIF')} · ${formatSize(sum(items, 'size'))}`
   $('notice').textContent = loading ? 'Lecture des GIF…' : notice
@@ -241,6 +307,14 @@ $('again').addEventListener('click', () => {
   const items = state.items.map((item) => ({ ...item, status: 'waiting', message: null, newSize: 0 }))
   update({ items, phase: 'ready', notice: '' })
 })
+
+$('rows').addEventListener('pointerover', (event) => {
+  const tile = event.target.closest('.thumb')
+  if (tile) showPreview(tile)
+  else hidePreview()
+})
+$('rows').addEventListener('pointerleave', hidePreview)
+$('rows').addEventListener('scroll', hidePreview)
 
 const canDrop = () => !state.loading && ['empty', 'ready'].includes(state.phase) && !$('conflict').open
 window.addEventListener('dragover', (event) => {

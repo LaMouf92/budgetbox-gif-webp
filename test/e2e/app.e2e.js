@@ -90,6 +90,52 @@ test('signale les fichiers abîmés et les noms en double', async (t) => {
   assert.deepEqual(await readdir(output), ['a.webp'])
 })
 
+test('montre les GIF et les agrandit au survol', async (t) => {
+  const { dir, app, page, add, setOutput, phase, shot } = await launch(t)
+  const bad = path.join(dir, 'faux.gif')
+  await writeFile(bad, 'rien')
+  const coupon = { width: 480, height: 340, frames: 2 }
+  const files = await Promise.all([
+    writeGif(dir, 'été 50% #1.gif', coupon),
+    writeGif(dir, 'grand.gif', { width: 960, height: 680, frames: 2 }),
+    ...Array.from({ length: 10 }, (_, n) => writeGif(dir, `coupon-${n}.gif`, coupon))
+  ])
+  await add(bad, ...files)
+  await setOutput()
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(720, 600))
+  await page.waitForFunction(() => window.innerWidth <= 720)
+  assert.equal(await page.textContent('.row:first-child .tile'), 'GIF')
+  assert.equal(await page.locator('.thumb').count(), files.length)
+  await page.hover('.row:first-child .tile')
+  assert.equal(await page.isVisible('#preview'), false)
+
+  for (const [position, naturalWidth] of [[2, 480], [3, 960], [13, 480]]) {
+    const thumb = `.row:nth-child(${position}) .thumb`
+    await page.locator(thumb).scrollIntoViewIfNeeded()
+    await page.waitForFunction((selector) => document.querySelector(`${selector} img`).naturalWidth > 0, thumb)
+    await page.hover(thumb)
+    await page.waitForFunction((width) => document.getElementById('preview').naturalWidth === width, naturalWidth)
+    const box = await page.evaluate(() => {
+      const { left, top, right, bottom, width, height } = document.getElementById('preview').getBoundingClientRect()
+      return { width, height, inside: left >= 0 && top >= 0 && right <= window.innerWidth && bottom <= window.innerHeight }
+    })
+    assert.deepEqual(box, { width: 480, height: 340, inside: true })
+    await shot(`6-survol-${position}`)
+    await page.hover('#percent')
+    assert.equal(await page.isVisible('#preview'), false)
+  }
+
+  // Une mise à jour de la liste garde les mêmes images : les animations ne repartent pas de zéro.
+  await page.evaluate(() => { window.firstImage = document.querySelector('.thumb img') })
+  await page.click('#presets button:nth-child(3)')
+  assert.ok(await page.evaluate(() => window.firstImage === document.querySelector('.thumb img')))
+
+  await page.click('#go')
+  await phase('done')
+  assert.equal(await page.locator('.thumb .check').count(), files.length)
+  await shot('7-vignettes-termine')
+})
+
 async function heavyBatch(dir) {
   const model = await writeGif(dir, 'lourd-0.gif', { size: 700, frames: 30 })
   const copies = Array.from({ length: 19 }, (_, n) => path.join(dir, `lourd-${n + 1}.gif`))
