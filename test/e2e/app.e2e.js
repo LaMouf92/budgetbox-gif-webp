@@ -21,7 +21,8 @@ async function launch(t) {
   const output = path.join(dir, 'Exports')
   await mkdir(output)
   const profile = `--user-data-dir=${path.join(dir, 'profil')}`
-  app = await _electron.launch({ executablePath, args: packaged ? [profile] : [root, profile] })
+  // Sans colorScheme: null, Playwright impose le thème clair et masque celui de l'app.
+  app = await _electron.launch({ executablePath, colorScheme: null, args: packaged ? [profile] : [root, profile] })
   app.on('close', () => { closed = true })
   const page = await app.firstWindow()
   await page.waitForFunction(() => document.getElementById('percent').textContent)
@@ -37,7 +38,8 @@ async function launch(t) {
 
 test('convertit un lot et garde les noms', async (t) => {
   const { dir, output, page, add, setOutput, phase, shot } = await launch(t)
-  assert.equal(await page.textContent('#percent'), '20 %')
+  assert.equal(await page.textContent('#percent'), '0 %')
+  assert.equal(await page.textContent('#quality'), 'sans perte')
   await shot('1-vide')
   const files = await Promise.all(['Bannière été.gif', 'promo 300x250.gif', 'coupon.gif'].map((name) => writeGif(dir, name, { size: 150, frames: 8 })))
   await add(...files)
@@ -51,6 +53,44 @@ test('convertit un lot et garde les noms', async (t) => {
   assert.deepEqual((await readdir(output)).map((name) => name.normalize('NFC')).sort(), ['Bannière été.webp', 'coupon.webp', 'promo 300x250.webp'])
   assert.equal(readWebp(await readFile(path.join(output, 'coupon.webp'))).durations.length, 8)
   assert.match(await page.textContent('#summary-detail'), /3 GIF convertis/)
+})
+
+test('suit le thème de l’ordinateur ou celui choisi', async (t) => {
+  const { dir, output, app, page, add, setOutput, phase, shot } = await launch(t)
+  const source = () => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)
+  const color = (selector) => page.evaluate((target) => getComputedStyle(document.querySelector(target)).backgroundColor, selector)
+  const chooseTheme = async (theme) => {
+    await page.click(`#theme button[data-theme=${theme}]`)
+    await page.waitForSelector(`#theme button[data-theme=${theme}][aria-pressed=true]`)
+  }
+  const waitForDark = (dark) => page.waitForFunction((value) => matchMedia('(prefers-color-scheme: dark)').matches === value, dark)
+  assert.equal(await source(), 'system')
+  assert.equal(await page.getAttribute('#theme button[data-theme=system]', 'aria-pressed'), 'true')
+
+  await writeFile(path.join(output, 'a.webp'), 'original')
+  const bad = path.join(dir, 'faux.gif')
+  await writeFile(bad, 'rien')
+  await add(await writeGif(dir, 'a.gif'), await writeGif(dir, 'b.gif'), bad)
+  await setOutput()
+  for (const [theme, background] of [['light', 'rgb(250, 248, 244)'], ['dark', 'rgb(0, 47, 66)']]) {
+    await chooseTheme(theme)
+    await waitForDark(theme === 'dark')
+    assert.equal(await color('body'), background)
+    assert.equal(JSON.parse(await readFile(path.join(dir, 'profil', 'settings.json'), 'utf8')).theme, theme)
+    await shot(`8-${theme}-pret`)
+    await page.click('#go')
+    await page.waitForSelector('#conflict[open]')
+    await shot(`8-${theme}-conflit`)
+    await page.click('#conflict button[value=skip]')
+    await phase('done')
+    assert.equal(await color('#go'), 'rgb(0, 178, 121)')
+    await shot(`8-${theme}-termine`)
+    await page.click('#again')
+  }
+  await page.click('#clear')
+  await shot('8-dark-vide')
+  await chooseTheme('system')
+  assert.equal(await source(), 'system')
 })
 
 test('demande avant de remplacer', async (t) => {

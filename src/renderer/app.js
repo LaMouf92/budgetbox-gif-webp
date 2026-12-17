@@ -4,7 +4,7 @@ const PREVIEW_MARGIN = 12
 const $ = (id) => document.getElementById(id)
 const { api } = window
 
-let state = { phase: 'empty', items: [], compression: 20, directory: null, notice: '', loading: false }
+let state = { phase: 'empty', items: [], compression: 0, directory: null, theme: 'system', notice: '', loading: false }
 
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 const formatSize = (bytes) => (bytes < 1e6 ? `${number.format(Math.ceil(bytes / 1e3))} Ko` : `${number.format(bytes / 1e6)} Mo`)
@@ -166,7 +166,7 @@ function renderSummary() {
 }
 
 function render() {
-  const { phase, items, compression, directory, notice, loading } = state
+  const { phase, items, compression, directory, theme, notice, loading } = state
   const running = phase === 'running'
   const count = convertible().length
   const sameName = duplicates()
@@ -185,6 +185,7 @@ function render() {
     button.setAttribute('aria-pressed', String(Number(button.dataset.value) === compression))
     button.disabled = running
   }
+  for (const button of $('theme').children) button.setAttribute('aria-pressed', String(button.dataset.theme === theme))
   $('directory').textContent = directory ?? 'Aucun dossier choisi'
   $('directory').title = directory ?? ''
   $('pick-directory').disabled = running
@@ -229,6 +230,11 @@ const load = (read) => guard(async (...args) => {
 const setCompression = guard(async (compression) => {
   update({ compression })
   await api.setCompression(compression)
+})
+
+const setTheme = guard(async (theme) => {
+  const updated = await api.setTheme(theme)
+  update({ theme: updated.theme })
 })
 
 const pickDirectory = guard(async () => {
@@ -295,6 +301,7 @@ $('presets').append(...PRESETS.map(([label, value]) => {
   button.addEventListener('click', () => setCompression(value))
   return button
 }))
+for (const button of $('theme').children) button.addEventListener('click', () => setTheme(button.dataset.theme))
 $('compression').addEventListener('input', (event) => update({ compression: event.target.valueAsNumber }))
 $('compression').addEventListener('change', (event) => setCompression(event.target.valueAsNumber))
 $('add-files').addEventListener('click', load(() => api.pickGifs('files')))

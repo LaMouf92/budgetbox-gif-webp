@@ -35,7 +35,7 @@ Ajouter un échange interface/système : `handle()` dans `index.js`, puis `prelo
 
 ## Règles à ne pas casser
 
-- Compression 0 = sans perte ; sinon qualité = 100 − compression. Préréglages : 0, 20 (défaut), 50, 80.
+- Compression 0 = sans perte ; sinon qualité = 100 − compression. Préréglages : 0 (défaut), 20, 50, 80.
 - `promo.gif` → `promo.webp`. Les GIF d'origine ne sont jamais modifiés.
 - Un WebP existant n'est remplacé que s'il figure dans la liste acceptée par l'utilisateur (`replace`).
 - Deux GIF de même nom dans un lot (casse et accents normalisés) : le second est signalé, puis ignoré.
@@ -68,7 +68,9 @@ Source : `../Brandbook Budgetbox 2023.pdf` (hors dépôt ; couleurs p. 19, logo 
 
 - Les codes hexadécimaux font foi : le brandbook donne des valeurs RVB fausses pour `#002f42` et `#e59081`.
 - Toute autre teinte (nuance pour un survol, un filet, un texte secondaire) : la dériver de ces couleurs et la signaler à l'utilisateur.
-- **Tout texte sur le bloc bleu est blanc**, boutons compris (demande explicite). Bouton principal en `#00938c` : le blanc se lit mal sur `#00b279`.
+- **Tout texte sur le bloc bleu est blanc**, boutons compris (demande explicite), sauf sur les aplats corail et vert du bouton principal : texte bleu nuit (validé).
+- Bouton principal en aplat, sans contour, selon `data-state` : crème à 20 % (`empty`), vert canard (`ready`), corail (`running`), vert (`done`).
+- Thème : `nativeTheme.themeSource` (`system` par défaut, `light`, `dark`) ; le CSS suit par `prefers-color-scheme`. En sombre, le logo est `logo-blanc.svg`.
 - Typographie : Montserrat, 700 pour les titres, 400 pour le texte courant. Embarquée.
 - Logo officiel, à ne pas redessiner : icône en dégradé de verts, « budgetbox » en bleu nuit sur fond clair, en **blanc sur fond sombre** (version officielle). Garder une zone vide autour.
 - Logo, interdits : icône d'une seule couleur avec le nom, icône déplacée, nom sans icône, autres couleurs. L'icône seule peut être blanche ou bleu nuit sur un carré de couleur de la charte.
