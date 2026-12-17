@@ -36,6 +36,7 @@ jobs:
       - run: npm test
       - run: npm run ${{ matrix.script }}
       - name: Tester l'application construite
+        timeout-minutes: 10
         shell: bash
         env:
           RELATIVE_APP: ${{ matrix.app }}

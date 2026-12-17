@@ -13,14 +13,16 @@ const executablePath = packaged ?? createRequire(import.meta.url)('electron')
 const shots = process.env.SHOTS
 
 async function launch(t) {
+  let app = null
+  let closed = false
+  // Enregistré avant tempDir : Windows refuse d'effacer le profil d'une app ouverte.
+  t.after(() => closed || app?.close())
   const dir = await tempDir(t)
   const output = path.join(dir, 'Exports')
   await mkdir(output)
   const profile = `--user-data-dir=${path.join(dir, 'profil')}`
-  const app = await _electron.launch({ executablePath, args: packaged ? [profile] : [root, profile] })
-  let closed = false
+  app = await _electron.launch({ executablePath, args: packaged ? [profile] : [root, profile] })
   app.on('close', () => { closed = true })
-  t.after(() => closed || app.close())
   const page = await app.firstWindow()
   await page.waitForFunction(() => document.getElementById('percent').textContent)
   const choose = (...filePaths) => app.evaluate(({ dialog }, value) => {
