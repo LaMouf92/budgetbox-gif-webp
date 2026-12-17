@@ -1,4 +1,4 @@
-import { BrowserWindow, Menu, app, dialog, ipcMain, shell } from 'electron'
+import { BrowserWindow, Menu, app, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { access, constants } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -9,6 +9,7 @@ import { loadSettings, sanitize, saveSettings } from './settings.js'
 
 const INTERFACE = path.join(import.meta.dirname, '..', 'renderer', 'index.html')
 const INTERFACE_URL = pathToFileURL(INTERFACE).href
+const BACKGROUNDS = { light: '#faf8f4', dark: '#002f42' }
 const isMac = process.platform === 'darwin'
 
 const engineRoot = app.isPackaged ? process.resourcesPath : app.getAppPath()
@@ -53,6 +54,12 @@ async function pick(options) {
 
 handle('settings:get', () => settings)
 handle('settings:compression', (compression) => updateSettings({ compression }))
+
+handle('settings:theme', async (theme) => {
+  const updated = await updateSettings({ theme })
+  nativeTheme.themeSource = updated.theme
+  return updated
+})
 
 handle('gifs:scan', (entries) => {
   if (!Array.isArray(entries) || !entries.every((entry) => typeof entry === 'string' && path.isAbsolute(entry))) {
@@ -124,6 +131,8 @@ handle('batch:start', async (files, replace) => {
 
 handle('batch:cancel', () => currentBatch?.controller.abort())
 
+const background = () => (nativeTheme.shouldUseDarkColors ? BACKGROUNDS.dark : BACKGROUNDS.light)
+
 function createWindow() {
   window = new BrowserWindow({
     width: 900,
@@ -131,7 +140,7 @@ function createWindow() {
     minWidth: 720,
     minHeight: 600,
     title: 'GIF vers WebP',
-    backgroundColor: '#faf8f4',
+    backgroundColor: background(),
     show: false,
     webPreferences: {
       preload: path.join(import.meta.dirname, '..', 'preload.cjs'),
@@ -168,6 +177,8 @@ if (app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     settings = await loadSettings(settingsFile())
     Menu.setApplicationMenu(isMac ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null)
+    nativeTheme.themeSource = settings.theme
+    nativeTheme.on('updated', () => window?.setBackgroundColor(background()))
     createWindow()
   })
 } else {

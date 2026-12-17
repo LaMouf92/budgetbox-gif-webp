@@ -52,7 +52,10 @@ test('donne une adresse d’image valable malgré les caractères spéciaux', as
 test('mémorise les réglages et ignore les valeurs invalides', async (t) => {
   const file = path.join(await tempDir(t), 'settings.json')
   assert.deepEqual(await loadSettings(file), { ...DEFAULTS })
-  await saveSettings(file, { compression: 50, directory: '/x' })
-  assert.deepEqual(await loadSettings(file), { compression: 50, directory: '/x' })
-  assert.deepEqual(sanitize({ compression: 300, directory: 4 }), { ...DEFAULTS })
+  await saveSettings(file, { compression: 50, directory: '/x', theme: 'dark' })
+  assert.deepEqual(await loadSettings(file), { compression: 50, directory: '/x', theme: 'dark' })
+  assert.deepEqual(sanitize({ compression: 300, directory: 4, theme: 'rose' }), { ...DEFAULTS })
+  assert.deepEqual(DEFAULTS, { compression: 0, directory: null, theme: 'system' })
+  // Réglages d'une version précédente, sans thème.
+  assert.deepEqual(sanitize({ compression: 20, directory: '/x' }), { compression: 20, directory: '/x', theme: 'system' })
 })

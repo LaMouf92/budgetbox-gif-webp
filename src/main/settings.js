@@ -1,12 +1,15 @@
 import { readFile, writeFile } from 'node:fs/promises'
 
-export const DEFAULTS = Object.freeze({ compression: 20, directory: null })
+export const DEFAULTS = Object.freeze({ compression: 0, directory: null, theme: 'system' })
+// Valeurs de nativeTheme.themeSource ; 'system' suit l'ordinateur.
+const THEMES = ['system', 'light', 'dark']
 
 export function sanitize(raw) {
-  const { compression, directory } = raw ?? {}
+  const { compression, directory, theme } = raw ?? {}
   return {
     compression: Number.isInteger(compression) && compression >= 0 && compression <= 100 ? compression : DEFAULTS.compression,
-    directory: typeof directory === 'string' && directory ? directory : DEFAULTS.directory
+    directory: typeof directory === 'string' && directory ? directory : DEFAULTS.directory,
+    theme: THEMES.includes(theme) ? theme : DEFAULTS.theme
   }
 }
 
