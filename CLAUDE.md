@@ -51,9 +51,27 @@ Ajouter un échange interface/système : `handle()` dans `index.js`, puis `prelo
 
 ## Charte Budgetbox
 
-- Couleurs dans `:root` de `style.css` : bleu `#002f42`, vert canard `#00938c`, vert `#00b279`, crème `#faf8f4`.
+Source : `../Brandbook Budgetbox 2023.pdf` (hors dépôt ; couleurs p. 19, logo p. 9 à 17, typographie p. 21).
+
+- **N'utiliser que les 8 couleurs du brandbook** pour les éléments visibles (boutons, états, aplats), dans `:root` de `style.css` :
+
+  | Couleur | Code | Texte lisible dessus |
+  |---|---|---|
+  | Bleu nuit | `#002f42` | blanc |
+  | Vert foncé | `#003e2c` | blanc |
+  | Vert canard | `#00938c` | blanc, en gros et gras seulement |
+  | Vert | `#00b279` | bleu nuit |
+  | Corail | `#e59081` | bleu nuit |
+  | Bleu | `#3399ff` | bleu nuit |
+  | Jaune | `#ffcb39` | bleu nuit |
+  | Crème | `#faf8f4` | bleu nuit |
+
+- Les codes hexadécimaux font foi : le brandbook donne des valeurs RVB fausses pour `#002f42` et `#e59081`.
+- Toute autre teinte (nuance pour un survol, un filet, un texte secondaire) : la dériver de ces couleurs et la signaler à l'utilisateur.
 - **Tout texte sur le bloc bleu est blanc**, boutons compris (demande explicite). Bouton principal en `#00938c` : le blanc se lit mal sur `#00b279`.
-- Montserrat 400 et 700, embarquée. Logo officiel : ne pas le redessiner.
+- Typographie : Montserrat, 700 pour les titres, 400 pour le texte courant. Embarquée.
+- Logo officiel, à ne pas redessiner : icône en dégradé de verts, « budgetbox » en bleu nuit sur fond clair, en **blanc sur fond sombre** (version officielle). Garder une zone vide autour.
+- Logo, interdits : icône d'une seule couleur avec le nom, icône déplacée, nom sans icône, autres couleurs. L'icône seule peut être blanche ou bleu nuit sur un carré de couleur de la charte.
 
 ## Publier
 
