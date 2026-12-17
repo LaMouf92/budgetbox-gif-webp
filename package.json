@@ -1,7 +1,7 @@
 {
   "name": "budgetbox-gif-webp",
   "productName": "GIF vers WebP",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Convertit des GIF animés en WebP animés, par lots.",
   "author": "Budgetbox",
   "license": "UNLICENSED",
