@@ -1,0 +1,37 @@
+appId: com.budget-box.gif-webp
+productName: GIF vers WebP
+copyright: Budgetbox
+electronLanguages: [fr, en]
+npmRebuild: false
+files:
+  - src/**
+  - package.json
+extraResources:
+  - from: engine
+    to: engine
+  - THIRD_PARTY.md
+mac:
+  icon: build/icon.png
+  category: public.app-category.graphics-design
+  target:
+    - target: dmg
+      arch: universal
+  x64ArchFiles: 'Contents/Resources/engine/**'
+  # Signature locale (ad hoc) : pas de certificat Apple Developer ID.
+  identity: '-'
+  hardenedRuntime: false
+  artifactName: GIF-vers-WebP-${version}-mac.${ext}
+dmg:
+  title: GIF vers WebP
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: x64
+  artifactName: GIF-vers-WebP-${version}-windows.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  installerLanguages: [fr_FR]
+  language: '1036'

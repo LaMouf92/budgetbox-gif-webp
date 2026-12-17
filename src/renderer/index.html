@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'">
+<title>GIF vers WebP</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-state="empty">
+<header>
+  <img src="logo.svg" alt="Budgetbox" height="28">
+  <h1>GIF vers WebP</h1>
+</header>
+<main>
+  <section class="list" aria-label="GIF à convertir">
+    <div class="summary" role="status"><strong id="summary-title"></strong><span id="summary-detail" class="muted"></span></div>
+    <div class="drop">
+      <strong class="drop-title">Dépose tes GIF ici</strong>
+      <span class="drop-more">Dépose d’autres GIF ici</span>
+      <span class="drop-help muted">Un seul, plusieurs, ou un dossier entier</span>
+      <div class="buttons">
+        <button type="button" id="add-files">Choisir des GIF</button>
+        <button type="button" id="add-folder">Choisir un dossier</button>
+      </div>
+    </div>
+    <p id="notice" role="alert" hidden></p>
+    <ul id="rows"></ul>
+    <footer class="ready-footer"><span id="count" class="muted"></span><button type="button" id="clear" class="plain">Tout retirer</button></footer>
+    <footer class="done-footer"><button type="button" id="again">Reprendre ces GIF</button><button type="button" id="reset">Nouvelle conversion</button></footer>
+  </section>
+  <aside aria-label="Réglages">
+    <div>
+      <label for="compression">Compression</label>
+      <p class="value"><output id="percent" for="compression"></output><span id="quality"></span></p>
+      <input type="range" id="compression" min="0" max="100" step="1">
+      <p class="scale"><span>Plus net</span><span>Plus léger</span></p>
+      <div class="presets" id="presets" role="group" aria-label="Préréglages"></div>
+    </div>
+    <div>
+      <h2>Dossier de destination</h2>
+      <p class="path" id="directory"></p>
+      <button type="button" id="pick-directory">Choisir un dossier</button>
+    </div>
+    <p>Si le fichier existe déjà : <strong>me demander</strong></p>
+    <button type="button" id="go"></button>
+  </aside>
+</main>
+<dialog id="conflict" aria-labelledby="conflict-title">
+  <h2 id="conflict-title"></h2>
+  <ul id="conflict-files"></ul>
+  <form method="dialog">
+    <button value="cancel">Annuler</button>
+    <button value="skip">Ignorer</button>
+    <button value="replace" class="primary">Remplacer</button>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

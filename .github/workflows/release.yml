@@ -1,0 +1,61 @@
+name: Installateurs
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            script: dist:mac
+            app: dist/mac-universal/GIF vers WebP.app/Contents/MacOS/GIF vers WebP
+            installer: dist/*.dmg
+          - os: windows-latest
+            script: dist:win
+            app: dist/win-unpacked/GIF vers WebP.exe
+            installer: dist/*.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Vérifier que le tag correspond à la version
+        shell: bash
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run engine
+      - run: npm test
+      - run: npm run ${{ matrix.script }}
+      - name: Tester l'application construite
+        shell: bash
+        env:
+          RELATIVE_APP: ${{ matrix.app }}
+        run: APP_PATH="$PWD/$RELATIVE_APP" npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" installers/* --repo "$GITHUB_REPOSITORY" --title "GIF vers WebP $GITHUB_REF_NAME" --notes "Mac, fichier .dmg. PC, fichier .exe. Les étapes d'installation sont dans le README."

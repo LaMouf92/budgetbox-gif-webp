@@ -1,0 +1,26 @@
+{
+  "name": "budgetbox-gif-webp",
+  "productName": "GIF vers WebP",
+  "version": "1.0.0",
+  "description": "Convertit des GIF animés en WebP animés, par lots.",
+  "author": "Budgetbox",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "main": "src/main/index.js",
+  "scripts": {
+    "engine": "node scripts/fetch-engine.js",
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node --test test/e2e/*.e2e.js",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "@fontsource/montserrat": "5.3.1",
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0",
+    "omggif": "1.0.10",
+    "playwright-core": "1.66.0"
+  }
+}
