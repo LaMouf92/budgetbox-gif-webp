@@ -70,3 +70,4 @@ Rien n'est publié si un test échoue sur Mac ou Windows. Les builds consomment 
 - Boucles : un GIF « 3 répétitions » donne 4 dans le WebP, c'est normal.
 - Changer la version de libwebp impose de mettre à jour les empreintes SHA-256 dans `scripts/fetch-engine.js`, et `THIRD_PARTY.md`.
 - L'app n'est pas signée (signature ad hoc sur Mac) : l'avertissement au premier lancement est attendu.
+- `overrides` dans `package.json` : impose des versions sans faille connue aux dépendances d'`electron-builder` 26. Les retirer quand une version stable passe `npm audit` sans elles. Ne jamais lancer `npm audit fix --force` (rétrograde `electron-builder`). Incompatible avec la cible Windows Squirrel (`temp` et `rimraf` 6) ; NSIS n'est pas concerné.
